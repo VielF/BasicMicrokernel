@@ -17,17 +17,47 @@ void xTaskCreate(void (*task)(void),
 
     TCB *t = &tasks[task_count];
 
-    t->stack = (uint8_t*)kmalloc(stack_size);
+    t->stack = (uint8_t *)kmalloc(stack_size);
 
-    uint64_t *sp = (uint64_t*)(t->stack + stack_size);
+    if (!t->stack)
+        return;
+
+    uint64_t *sp = (uint64_t *)(t->stack + stack_size);
+
+    for (int i = 0; i < 31; i++)
+        t->regs[i] = 0;
 
     /* Configurar contexto inicial */
 
-    t->regs[0] = (uint64_t)task;   // ra
-    t->regs[1] = (uint64_t)sp;     // sp
+    t->regs[0] = (uint64_t)task; // ra
+    t->regs[1] = (uint64_t)sp;   // sp
 
     t->entry = task;
     t->priority = priority;
 
     task_count++;
+}
+
+void xTaskDestroy(int index)
+{
+    if (index < 0 || index >= task_count)
+        return;
+
+    if (tasks[index].stack)
+    {
+        kfree(tasks[index].stack);
+        tasks[index].stack = 0;
+    }
+
+    for (int i = index; i < task_count - 1; i++)
+    {
+        for (int j = 0; j < 31; j++)
+            tasks[i].regs[j] = tasks[i + 1].regs[j];
+
+        tasks[i].entry = tasks[i + 1].entry;
+        tasks[i].priority = tasks[i + 1].priority;
+        tasks[i].stack = tasks[i + 1].stack;
+    }
+
+    task_count--;
 }

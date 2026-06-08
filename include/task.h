@@ -6,7 +6,7 @@
 
 typedef struct
 {
-    uint64_t regs[31];   // x1–x31 (x0 é zero)
+    uint64_t regs[31]; // x1–x31 (x0 é zero)
     void (*entry)(void);
     int priority;
     uint8_t *stack;
@@ -19,3 +19,5 @@ extern int task_count;
 void xTaskCreate(void (*task)(void),
                  uint32_t stack_size,
                  int priority);
+
+void xTaskDestroy(int index);
